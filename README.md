@@ -1,69 +1,82 @@
-# Personal Pentest & Load-Testing Lab
+# 6h4T9pTpR0 · CTF Academy
 
-Welcome to the Personal Pentest and Load-Testing Lab. This environment is designed entirely to run locally on your machine for learning and practicing penetration testing, load testing, and resilience patterns.
+Giáo án tự học CTF bằng tiếng Việt, từ con số 0 tới nâng cao. Đây là site tĩnh: không đăng nhập, không admin, không database. Tiến độ học lưu trên trình duyệt của từng người (localStorage, có xuất/nhập file).
 
-> [!CAUTION]
-> **WARNING**: The applications included in this lab (Juice Shop, DVWA, WebGoat) are intentionally designed to be highly vulnerable. **DO NOT** expose these services to the public internet. Ensure they are only running on your local machine (`localhost`). This lab is purely for educational purposes and authorized testing. Do not use these tools to attack systems you do not own or have explicit permission to test.
+Đang chạy tại **https://lab.tanh.online** (cổng 2000) và **https://challenge.tanh.online** (cổng 2020) trên CT103.
 
-## Features
+- **10 mảng**: Nền tảng, **Linux từ cơ bản tới nâng cao**, Crypto, Forensics, Web, Reverse, Pwn, OSINT, Misc, Chuyên đề (AI, IoT, phân tích mã độc, blockchain/mobile)
+- **70 bài giảng**, 196 câu quiz có giải thích, **100 bài tập** tự chấm (đáp án chỉ lưu dạng SHA-256), kèm gợi ý và lời giải
+- **Linux Playground**: terminal Linux mô phỏng ngay trên trình duyệt (khoảng 60 lệnh: ls, cd, cat, grep, find, sort, uniq, cut, tr, sed, awk, base64, strings, xxd, chmod…, có pipe, chuyển hướng, biến, globbing, Tab, lịch sử) và 14 màn chơi kiểu OverTheWire Bandit
+- **Lộ trình 4 giai đoạn** + kế hoạch 12 tuần
+- **Toolbox** 41 công cụ chạy trên trình duyệt: Base64/32, Hex, URL, Caesar/Vigenère/Morse, XOR + brute-force, MD5/SHA, JWT decode, RSA, modulo, Brainfuck…
+- **Tài liệu**: Lệnh Linux A–Z (9 trang), cheatsheet Linux/Python/Forensics/Reverse-Pwn/Web, thuật ngữ, tài nguyên luyện tập hợp pháp
 
-- **Centralized Dashboard**: A web-based gateway to start, stop, and view logs of all your lab modules from one place.
-- **Vulnerable Web Apps**:
-  - **OWASP Juice Shop**: Learn modern web vulnerabilities (XSS, SQLi, Broken Auth) on a modern JavaScript stack.
-  - **DVWA (Damn Vulnerable Web App)**: A classic PHP/MySQL vulnerable application.
-  - **WebGoat**: An educational application by OWASP to learn complex Java-based vulnerabilities.
-- **Target App**: A mock Node.js/Express API designed for load testing and observing resilience (e.g., rate-limiting behavior).
-- **Monitoring Stack**: Prometheus and Grafana pre-configured to monitor the Target App.
-- **Load Testing Toolkit**: Built-in `k6` scripts for ramp-up, spike, and sustained load testing.
+Phần thực hành khai thác lỗ hổng thật được dẫn sang các nền tảng hợp pháp (picoCTF, PortSwigger Academy, pwn.college, CryptoHack, OverTheWire…).
 
-## Prerequisites
+## Cấu trúc
 
-- Docker and Docker Compose installed (e.g., Docker Desktop).
-- Node.js (Optional, if you want to run `k6` outside of Docker, but `k6` Docker instructions are provided below).
-
-## Getting Started
-
-1. **Start the entire lab environment:**
-   ```bash
-   docker-compose up -d --build
-   ```
-
-2. **Access the Central Dashboard:**
-   Open your browser and navigate to: http://localhost:3000
-
-3. **Access Grafana Monitoring:**
-   Open your browser and navigate to: http://localhost:3001
-   - **Username:** `admin`
-   - **Password:** `admin`
-   - View the "Load Testing Dashboard" under the General folder.
-
-## Running Load Tests
-
-To run the load tests against the Target App using a temporary `k6` container, use the following commands:
-
-**1. Ramp-up Test:** (Gradually increases load to 1000 users)
-```bash
-docker run --rm -i --network lab_lab-network grafana/k6 run - < load-tests/ramp-up.js
+```
+content/        Nội dung bài học (Markdown, định dạng ở dưới)
+public/         HTML, CSS, JS giao diện (js/shell.js = Linux Playground)
+build.js        Gom content → dist/ (sinh dist/js/data.js, băm đáp án, gắn version cho asset)
+serve.js        Server xem thử cục bộ với cùng header bảo mật như nginx
+test/           Kiểm tra nội dung (mọi đáp án, quiz, link, asset) và giải tự động 14 màn Playground
+Dockerfile      Build bằng Node, phục vụ bằng nginx non-root
+nginx.conf      CSP chặt, nosniff, cache theo version
+docker-compose.yml  Cổng 2000 và 2020 → 8080, read-only, cap_drop ALL
+scripts/deploy.sh   Triển khai trên CT103
 ```
 
-**2. Spike Test:** (Sudden burst to 2000 users)
-```bash
-docker run --rm -i --network lab_lab-network grafana/k6 run - < load-tests/spike.js
+## Chạy thử cục bộ
+
+```powershell
+npm test
+npm start
 ```
 
-**3. Sustained Test:** (Constant load of 200 users for 10 minutes)
-```bash
-docker run --rm -i --network lab_lab-network grafana/k6 run - < load-tests/sustained.js
+Mở http://localhost:8080.
+
+## Triển khai lên CT103 (192.168.10.103)
+
+Từ máy Windows (cần quyền SSH vào CT103):
+
+```powershell
+tar --force-local --exclude=./dist --exclude=./.git --exclude=./.claude -czf ctf-academy.tgz .
+scp ctf-academy.tgz root@192.168.10.103:/root/
+ssh root@192.168.10.103 "mkdir -p /root/ctf-academy && tar --no-same-owner -xzf /root/ctf-academy.tgz -C /root/ctf-academy && sh /root/ctf-academy/scripts/deploy.sh"
 ```
 
-> [!TIP]
-> **Toggle Rate Limiting:**
-> The Target App has rate-limiting built-in (50 req/min/IP). You can dynamically toggle this to see the effect on the load tests.
-> - **Turn ON/OFF:** `curl -X POST http://localhost:4000/admin/rate-limit/toggle`
-> - **Check Status:** `curl http://localhost:4000/admin/rate-limit/status`
-> 
-> Try running a load test with Rate Limiting disabled, and then run it again with it enabled. Observe the RPS and Error Rates in the Grafana dashboard!
+Lần đầu thay hệ thống cũ, chạy kèm `--stop-old-lab`: lệnh này dừng `lab_ctf_platform`, `lab_challenge_targets` và `lab_dashboard` để nhả cổng 2000/2020. Script chỉ dừng, không xoá volume hay image. Reverse proxy giữ nguyên: `lab.tanh.online` → `192.168.10.103:2000`, `challenge.tanh.online` → `192.168.10.103:2020`.
 
-## Managing Lab Modules
+## Viết thêm bài học
 
-You can use the Central Dashboard at `http://localhost:3000` to Start or Stop any of the vulnerable apps. This saves resources on your local machine by only running the apps you are actively testing. You can also view the latest container logs directly from the UI.
+Mỗi file `content/NN-ten.md` là một mảng:
+
+```
+@track id-mang
+@title Tên mảng
+@icon 🔐
+@color #f5b942
+@summary Mô tả ngắn
+@tools Công cụ chính
+
+=== id-bai | Tiêu đề bài | 1 | 30        (cấp 1 Cơ bản, 2 Trung cấp, 3 Nâng cao | số phút)
+Nội dung Markdown: ## tiêu đề, bảng, ```code```, > [!TIP] ...
+--- quiz
+? Câu hỏi
+- Đáp án sai
++ Đáp án đúng
+> Giải thích
+--- exercise
+Đề bài (Markdown)
+answer: dap_an || dap_an_khac
+hint: Gợi ý
+solution:
+Lời giải (Markdown)
+--- exercise
+(có thể thêm nhiều bài tập cho một bài học)
+--- practice
+- [Tên nền tảng](https://...)
+```
+
+File có `@docs id` thay cho `@track` là nhóm tài liệu (chỉ có tiêu đề và nội dung). Màn chơi Playground nằm trong `public/js/shell.js` (mảng `missions`). Sau khi sửa: `npm test` (thêm đáp án mới vào `test/content.test.js`, lời giải màn mới vào `test/playground.test.js`).
